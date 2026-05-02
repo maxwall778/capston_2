@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>이력서&자소서 양식 다운로드</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script defer src="./script.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">AI Coaching Platform</div>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="테마 전환"></button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="panel" id="state-loading">
+      <p class="eyebrow">준비 중</p>
+      <h1>다운로드 페이지를 불러오고 있습니다</h1>
+      <p class="muted">잠시만 기다려 주세요.</p>
+    </section>
+
+    <section class="panel hidden" id="state-error">
+      <p class="eyebrow">오류</p>
+      <h1>페이지를 불러오지 못했습니다</h1>
+      <p class="muted">잠시 후 다시 시도해 주세요.</p>
+    </section>
+
+    <section class="panel hidden" id="state-success">
+      <p class="eyebrow">이력서&자소서 템플릿</p>
+      <h1>resume_template.hwp</h1>
+      <p class="muted">아래 버튼으로 템플릿을 다운받거나,<br> URL을 공유해 다른 기기에서도 쉽게 작성할 수 있어요! <br>
+        작성 후에는 PDF로 변환해서 업로드해 주세요 😊</p>
+
+      <div class="button-row">
+        <button type="button" class="btn btn-primary" id="btn-download">
+            <span class="btn-content">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3V15M12 15L7 10M12 15L17 10M5 19H19" 
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            템플릿 다운로드
+            </span>
+            <span class="btn-loading">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-dasharray="30"
+                    stroke-dashoffset="15"
+                    transform="rotate(-90 12 12)" />
+                </svg>
+            </span>
+            <!-- ✅ 완료 체크 -->
+            <span class="btn-success">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M20 6L9 17L4 12"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"/>
+                </svg>
+                완료!
+            </span>
+        </button>
+
+            <button type="button" class="btn btn-secondary" id="btn-copy">
+            <!-- 복사 아이콘 -->
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <rect x="9" y="9" width="13" height="13" rx="2"
+                stroke="currentColor" stroke-width="2"/>
+                <path d="M5 15V5C5 3.9 5.9 3 7 3H17"
+                stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span id="copy-label">URL 복사</span>
+        </button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
