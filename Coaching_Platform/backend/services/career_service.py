@@ -11,6 +11,7 @@ from backend.core.config import settings
 from backend.db.models import AnalysisSkill, Resume, ResumeAnalysis, User
 
 
+
 client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
 
@@ -49,6 +50,19 @@ def classify_user_state(grade: str, target_job: str) -> str:
         return "lower_grade"
     if grade_number in (3, 4):
         return "upper_grade"
+
+    normalized_grade = _normalize_text(grade).lower()
+    graduate_keywords = (
+        "졸업",
+        "졸업예정",
+        "졸업 예정",
+        "graduate",
+        "graduated",
+        "expected_graduation",
+    )
+    if any(keyword in normalized_grade for keyword in graduate_keywords):
+        return "graduate"
+
     return "graduate"
 
 
@@ -61,7 +75,8 @@ def build_strategy(
     target_text = _normalize_text(target_job) or "아직 정해지지 않은 희망직무"
     strategy_by_state = {
         "no_target": [
-            "희망직무가 없으므로 적성검사, 직무 탐색, 다양한 경험을 중심으로 추천한다.",
+            "희망직무가 없으면 반드시 1단계에 적성검사 또는 직업흥미검사를 포함한 직무 탐색 단계를 생성한다.",
+            "희망직무가 없더라도 전공 기반 직무 추천과 커리어 방향 제안을 함께 포함한다.",
             "전공과 연결되는 직무군을 3개 이상 비교하고, 각 직무에서 요구하는 대표 기술과 실제 업무를 제시한다.",
             "동아리, 공모전, 대외활동, 짧은 프로젝트, 현직자 인터뷰처럼 직무 적합도를 검증할 수 있는 활동을 포함한다.",
         ],
@@ -77,8 +92,12 @@ def build_strategy(
         ],
         "graduate": [
             f"{target_text} 지원을 위한 3~5단계 취업 전략 로드맵으로 구성한다.",
-            "취업 전략, 인턴/주니어 포지션 지원, 포트폴리오 보완, 면접 준비, 커리어 경로를 포함한다.",
-            "채용 공고의 요구 기술과 현재 경험을 연결해 즉시 실행 가능한 행동을 제시한다.",
+            "졸업/졸업예정 사용자는 학생 활동이 아니라 실제 커리어 진입 중심으로 추천한다.",
+            "취업 전략, 지원 직무별 채용 공고 분석, 실무 프로젝트, 포트폴리오 정리, 면접 준비를 반드시 포함한다.",
+            "인턴 또는 주니어 포지션 지원과 졸업 후 커리어 경로 제안을 반드시 포함한다.",
+            "채용 공고의 요구 기술과 현재 경험을 연결해 즉시 실행 가능한 지원 행동을 제시한다.",
+            "동아리, 학생회, 단순 공모전, 학부 수업 수강 중심 추천은 하지 않는다.",
+            "직무와 직접 연결되는 실무형 부트캠프, 인턴, 포트폴리오 프로젝트는 포함할 수 있다.",
         ],
     }
 
@@ -149,6 +168,9 @@ async def generate_career_roadmap(
 - 희망직무가 없으면 직무 탐색 중심으로 작성하고, 적성검사, 직무 비교, 다양한 경험을 포함한다.
 - 각 단계마다 실행 가능한 추천을 3개 이상 제시한다.
 - analysis_based 로드맵에서는 missing_skills를 관련 추천에 반드시 포함하고, 구체적인 보완 활동을 함께 제시한다.
+- 사용자가 졸업 또는 졸업 예정이면 학생 활동이 아니라 취업 실행 중심으로 작성한다.
+- 졸업/졸업예정자에게는 동아리, 학생회, 단순 공모전, 학부 수업 위주의 추천을 하지 않는다.
+- 졸업/졸업예정자에게는 인턴, 주니어 포지션, 포트폴리오, 면접 준비, 실무 프로젝트, 커리어 경로를 중심으로 추천한다.
 
 반드시 아래 JSON 객체만 반환한다:
 {{
@@ -199,6 +221,7 @@ async def generate_career_roadmap(
 async def get_career_recommendation(db: AsyncSession, user_id: str) -> dict[str, Any]:
     user_result = await db.execute(select(User).where(User.user_id == user_id))
     user = user_result.scalar_one_or_none()
+
 
     if user is None:
         raise HTTPException(
@@ -254,12 +277,7 @@ async def get_career_recommendation(db: AsyncSession, user_id: str) -> dict[str,
         missing_skills=missing_skills,
         target_job=target_job,
     )
-    #if resume_analysis_context:
-      #  strategy = (
-       #     f"{strategy}\n"
-        #    f"- 로드맵을 개인화할 때 다음 resume_analysis 내용을 함께 참고한다: {resume_analysis_context}"
-        #)
-
+   
     roadmap = await generate_career_roadmap(
         major=major,
         grade=grade,
@@ -269,11 +287,11 @@ async def get_career_recommendation(db: AsyncSession, user_id: str) -> dict[str,
         strategy=strategy,
         resume_analysis_context=resume_analysis_context,
     )
-
-    return {
-        "type": recommendation_type,
-        "user_id": user_id,
-        "roadmap_title": roadmap.get("roadmap_title", ""),
-        "stages": roadmap.get("stages", []),
-        "message": "success",
-    }
+    return { 
+        "type": recommendation_type, 
+        "user_id": user_id, 
+        "roadmap_title": roadmap.get("roadmap_title", ""), 
+        "stages": roadmap.get("stages", []), 
+        "message": "success", 
+        }
+  
